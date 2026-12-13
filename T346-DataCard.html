@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>T-346 DataCard 7.5</title>
+<style>
+:root{--bg:#0b1016;--panel:#141c24;--ink:#e8edf2;--muted:#8b9aab;--line:#2a3846;--amber:#e8b86d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.3 "Segoe UI",system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:7px}
+.brand{letter-spacing:.12em;font-size:10px;color:var(--amber);text-transform:uppercase}
+.brand h1{margin:4px 0 6px;font-size:15px;letter-spacing:0;color:#fff;text-transform:none}
+.navbtn{width:100%;text-align:left;background:transparent;border:1px solid var(--line);color:var(--ink);padding:6px 8px;border-radius:6px;cursor:pointer}
+.navbtn:hover,.navbtn.on{background:#1d2a36;border-color:var(--amber);color:#fff}
+.main{padding:10px 12px 30px;overflow:auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.bar h2{margin:0;flex:1;font-size:15px}
+.btn{background:#1d2a36;border:1px solid var(--line);color:#fff;padding:6px 10px;border-radius:6px;cursor:pointer}
+.btn.pri{background:#2c4a3e;border-color:#3d6a56}
+.btn.dang{background:#3a2424}
+.tiny{font-size:11px;color:var(--muted)}
+.dbsec{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.dbsec h3{margin:0 0 8px;color:var(--amber);font-size:13px}
+.hidden{display:none}
+table.ed{width:100%;border-collapse:collapse;font-size:12px}
+table.ed th,table.ed td{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+.thumb{height:40px}
+
+/* ===== A4 landscape: two identical halves ===== */
+@page{size:A4 landscape;margin:3mm}
+.sheet{
+  width:291mm;height:204mm;
+  background:#fff;color:#000;
+  display:flex;border:1px solid #aaa;
+  box-shadow:0 6px 24px #0006;
+  margin:0 auto;
+  font-family:Calibri,"Segoe UI",Arial,Helvetica,sans-serif;
+}
+.half{
+  width:50%;height:100%;
+  padding:1.4mm 1.6mm 1.2mm;
+  overflow:hidden;
+  border-right:1px dashed #888;
+}
+.half:last-child{border-right:none}
+.dc{width:100%;height:100%;display:flex;flex-direction:column;gap:0.4mm;font-size:6.3pt;line-height:1.1}
+.dc table{border-collapse:collapse;width:100%;table-layout:fixed}
+.dc td,.dc th{border:0.55pt solid #000;padding:0 0.6px;vertical-align:middle;height:3.6mm;overflow:hidden}
+.dc input,.dc select,.dc textarea{
+  font:inherit;color:inherit;background:transparent;
+  border:none;padding:0 1px;min-width:0;width:100%;height:100%;outline:none;
+}
+.dc textarea{resize:none;height:100%;border:none}
+.y{background:#ffff00!important}
+.p{background:#ffc7ce!important}
+.g{background:#a5a5a5;color:#fff;font-weight:700;text-align:center}
+.gl{background:#d9d9d9}
+.ctr{text-align:center}
+.b{font-weight:700}
+.logo{width:7mm;text-align:center;border:none!important;padding:0}
+.logo img{width:6.2mm;height:6mm;display:block;margin:auto}
+.title{font-size:8pt;font-weight:700;text-align:center;text-decoration:underline;letter-spacing:.02em;border:none!important}
+.lab{font-size:5.6pt;font-weight:700;text-align:center;background:#f2f2f2}
+.secbar{background:#7d7d7d;color:#fff;font-weight:700;text-align:center;font-size:6.2pt;letter-spacing:.04em}
+.leftcol{width:22%}
+.note{font-size:5.2pt;color:#333}
+.fill{flex:1;min-height:0}
+.profile{height:100%;display:flex;flex-direction:column}
+.profile textarea{flex:1}
+.mapbox{flex:1;min-height:8mm;background:#f7f7f7 center/contain no-repeat;border:none}
+@media print{
+  body{background:#fff}
+  .app{display:block}
+  .side,.bar,.noprint,#configView,#mapsView{display:none!important}
+  .main{padding:0;overflow:visible}
+  .sheet{box-shadow:none;border:none;width:291mm;height:204mm;margin:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side noprint">
+  <div class="brand">DECIMO · T-346A<h1>DataCard 7.5</h1></div>
+  <div class="tiny">Misión</div>
+  <div id="missionNav"></div>
+  <button class="navbtn" id="cfgBtn" onclick="showView('config')">⚙ Configuración / Database</button>
+  <button class="navbtn" onclick="showView('maps')">🗺 Mapas</button>
+  <div style="flex:1"></div>
+  <button class="btn" onclick="exportDB()">Exportar DB</button>
+  <button class="btn" onclick="document.getElementById('imp').click()">Importar DB</button>
+  <input id="imp" type="file" accept="application/json" class="hidden" onchange="importDB(event)"/>
+  <div class="tiny">A4 apaisado · 2 copias por hoja.</div>
+</aside>
+<main class="main">
+  <div class="bar noprint">
+    <h2 id="viewTitle">GENERIC DATA CARD</h2>
+    <button class="btn" onclick="resetCard()">Limpiar</button>
+    <button class="btn pri" onclick="window.print()">Imprimir A4 apaisado</button>
+  </div>
+  <div id="cardView"></div>
+  <div id="configView" class="hidden"></div>
+  <div id="mapsView" class="hidden"></div>
+</main>
+</div>
+<script>
+const LOGO="data:image/png;base64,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";
+const MISSIONS=[
+  {id:'GENCARD',name:'GENERIC DATA CARD',short:'GENCARD'},
+  {id:'BASICAA',name:'BASIC AIR-TO-AIR CARD',short:'BASIC A-A'},
+  {id:'ADV',name:'ADVANCED TACTICS CARD',short:'ADV TACTICS'},
+  {id:'BASICAG',name:'BASIC AIR-TO-GROUND CARD',short:'BASIC A-G'},
+  {id:'FRASCA',name:'FRASCA RANGE CARD',short:'FRASCA'},
+  {id:'CAS',name:'CAS CARD',short:'CAS'},
+  {id:'LGB',name:'LASER GUIDED BOMB',short:'LGB'},
+  {id:'GGB',name:'GPS GUIDED BOMB',short:'GGB'}
+];
+const DEFAULT_DB={
+  version:'7.5',
+  crew:['ARENA','ARPINI','CAPANO','CENTIONI','COLOMBO','CRICKMORE','CUGLIARI',"D'AMORE","D'ANDRIA",'DE ROSA','DE SALVO','DIMAGLI',"D'IPPOLITO",'DRAGO','FERRAZIN','FLAMMIA','GKIOLES','GRAZIOSI','HRABY','LEONE PERRONE','LA FEMINA','MACRINO','MADDALENA','MANZINI','MENICHINI','MINERVA','MIRANDA','OLIVARES','ORLANDINI','PANTALONI','PARDE','SEDERINO','SIROPT','STAFFOLANI','ZENNARO','ALEMAN','ANGERER','AL-ANSARI A.','AL-ANSARI M.','AL-HARBI','AL-JASSIM','AL-MALKI','AL-MANNAI K.','AL-MANNAI M.','AL-MARRI ABD','AL-NAAMA','AL-OTAIBI','BATZIOS','BORDONI','CAMPAGNA','CICERCHIA','CRITCHELL','FRANCIA','GATTI','GONZALES','LATINO','LUIS','NARDI','PANICHELLI','PEREZ','PETITCOLLIN','RUSSO','SIEGL','WOUTERS'],
+  tacticalCS:['COBRA','PYTHON','DRAGON','VENOM','VIPER','TALON','SNAKE','PUMA','RHINO','TORO','IENA'],
+  mixTypes:['ARNG','ATAG','ATFF','BFF','BFF NVG','BFF-N','BFM','BTAG','CAS','CF','CM DCA','CM OCA','COMPCR','DACM','DBFM','DCA','HACM','HBFM','IF','LLF','NAV','NIT','NVG','OACM','OBFM','PGM','PGM NVG','QRA','RNG','RR','RR NVG','TFF','TLL','WFF'],
+  scl:['T0','T1','T2','T2-1','T2-2','T3-1','T5P2','T7','LVC','-'],
+  power:['MIL','MAX'],
+  bases:['LIED','LIBN','LIEE','LIEA','LIEO','LICT','LIRE','LIBR'],
+  rwy:['17/35','31/13','14/32','08/26'],
+  qnh:['1013','1015','1008','1020'],
+  bullseye:[{name:'DECI',lat:'N 39° 22',lon:'E 008° 58'},{name:'LCC',lat:'',lon:''},{name:'ROTOR',lat:'',lon:''},{name:'NEXUS',lat:'',lon:''},{name:'CYRUS',lat:'',lon:''},{name:'SARON',lat:'',lon:''},{name:'GIOVE',lat:'',lon:''}],
+  alternates:[
+    {icao:'LIBR',rwy:'31 / 13',navaid1:'79X',freq1:'BRD RDR 118.750',brg:'342° / 26'},
+    {icao:'LIED',rwy:'17 / 35',navaid1:'DEC',freq1:'TWR 232.7',brg:'HOME'},
+    {icao:'LIEE',rwy:'14 / 32',navaid1:'CAG',freq1:'APP 119.275',brg:''},
+    {icao:'LIEA',rwy:'05 / 23',navaid1:'',freq1:'ALG TWR 257.8',brg:''}
+  ],
+  comm1:[
+    {name:'DECI GND',ch:'CH 33',freq:'281.6'},
+    {name:'DECI TWR',ch:'CH 34',freq:'232.7'},
+    {name:'CAG APP 1',ch:'CH 35',freq:'119.275'},
+    {name:'CAG APP 2',ch:'CH 36',freq:'372.425'},
+    {name:'CAG APP 3',ch:'CH 37',freq:'122.95'},
+    {name:'ELM TWR',ch:'CH 46',freq:'120.605'}
+  ],
+  comm2:[
+    {ch:'CH 33',name:'DECI GND',freq:'139.05'},
+    {ch:'CH 40',name:'DECI TWR',freq:'263.2'}
+  ],
+  netFreq:['2.330','2.332','2.335','2.338','2.340'],
+  aaExercises:['GUN SIDE ATTACK','SNAPSHOT EXERCISE','FLAT SCISSORS','ROLLING SCISSORS','OFFENSIVE 2K','OFFENSIVE 6K','OFFENSIVE 9K','GUN DEFENSE','HEAT DEFENSE','REVERSE SETUP','TWO CIRCLE','SINGLE CIRCLE','FULL UP HABFM'],
+  popAttacks:['GLIDE 10','DIVE 20','20 HIGH','DIVE 30'],
+  shotDoc:['602','402'],
+  roe:['PEACETIME','COUNTER-SURPRISE','CRISIS (WAR)'],
+  sim:['AIM9L','CRV7','A120B','83LD','HMP','GB32','GB24','TGP'],
+  vsim:['202+ GP','202- PGM'],
+  maps:[]
+};
+const KEY='t346dc75';
+let db,cards,current='GENCARD',view='card';
+function load(){
+  try{db=JSON.parse(localStorage.getItem(KEY+':db'))}catch(e){db=null}
+  if(!db) db=structuredClone(DEFAULT_DB);
+  if(!db.maps) db.maps=[];
+  try{cards=JSON.parse(localStorage.getItem(KEY+':cards'))}catch(e){cards=null}
+  if(!cards) cards={};
+  MISSIONS.forEach(m=>{if(!cards[m.id]) cards[m.id]=blankCard()});
+}
+function save(){localStorage.setItem(KEY+':db',JSON.stringify(db));localStorage.setItem(KEY+':cards',JSON.stringify(cards))}
+function blankCard(){
+  return {
+    mixType:'',rwy:'',qnh:'1013',tactCS:'',timelineRef:'liedstd',mixCS:'',
+    area:'',slot:'',walk:'',step:'',checkin:'',taxi:'',to:'',nlt:'',
+    temp20:'20',pwr20:'MIL',scl20:'T0',mingo20:'80',x20:'103',rot20:'127',tos20:'139',ab20:'154',
+    temp25:'25',pwr25:'MIL',scl25:'T0',mingo25:'80',x25:'101',rot25:'128',tos25:'140',ab25:'153',
+    base:'LIED',frasca3:'No',
+    crew:[{front:'-',rear:'-',ac:'',sh:'',scl:'-',addr:'',aatcn:'',m1:'',m3:'',mix:''},
+          {front:'-',rear:'-',ac:'',sh:'',scl:'-',addr:'',aatcn:'',m1:'',m3:'',mix:''},
+          {front:'-',rear:'-',ac:'',sh:'',scl:'-',addr:'',aatcn:'',m1:'',m3:'',mix:''},
+          {front:'-',rear:'-',ac:'',sh:'',scl:'-',addr:'',aatcn:'',m1:'',m3:'',mix:''}],
+    jokersReal:'1', jk:Array(10).fill('0'),
+    sms1:'',sms2:'', vsim1:'202+ GP', vsim2:'202- PGM',
+    stores1:['AIM9L','CRV7','A120B','83LD','HMP','83LD','A120B','CRV7','AIM9L'],
+    stores2:['AIM9L','A120B','GB32','GB24','TGP','GB24','GB32','A120B','AIM9L'],
+    bingo:'', areaAlt:'', net:'2.338', be:'DECI', belat:'N 39° 22', belong:'E 008° 58',
+    combatFL:'FL 110', areaFL:'FL 100', s1:'ODD', s2:'EVEN', s3:'', s4:'',
+    obj1:'',obj2:'',obj3:'',profile:'',
+    altn:0, drag0:'0', drag40:'40', tdf0:'', tdf40:'',
+    tanker:{msn:'',cs:'',alt:'',spd:'',tcn:'',arct:'',slot:'',aripN:'',aripE:'',arcpN:'',arcpE:'',area:'',altlim:'',offload:''},
+    preMass:'',fuelGiven:'',burned:'',postMass:'',preFuel:'',postFuel:'',
+    exercise:'',spins:'',pop:'',roe:'PEACETIME',laserCode:'',tgt:'',mapId:''
+  };
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'&#39;'}[c]))}
+function setF(path,val){
+  const c=cards[current];
+  const parts=path.replace(/\]/g,'').split(/[\.\[]/);
+  let o=c;
+  for(let i=0;i<parts.length-1;i++) o=o[isNaN(parts[i])?parts[i]:+parts[i]];
+  const last=parts.at(-1);
+  o[isNaN(last)?last:+last]=val;
+  save();
+}
+function getP(path){
+  const parts=path.replace(/\]/g,'').split(/[\.\[]/);
+  let o=cards[current];
+  for(const p of parts) o=o==null?o:o[isNaN(p)?p:+p];
+  return o??'';
+}
+function I(path,ph=''){return `<input value="${esc(getP(path))}" placeholder="${esc(ph)}" onchange="setF('${path}',this.value)"/>`}
+function S(path,list,key){
+  const v=getP(path);
+  const opts=(list||[]).map(x=>{
+    const val=typeof x==='object'?(x[key||'name']||x.icao||x.ch||''):x;
+    return `<option ${val==v?'selected':''}>${esc(val)}</option>`;
+  }).join('');
+  return `<select onchange="setF('${path}',this.value)"><option value=""></option>${opts}</select>`;
+}
+
+function halfHTML(title){
+  const c=cards[current];
+  const a=db.alternates[c.altn]||{};
+  const map=(db.maps||[]).find(m=>m.id===c.mapId);
+  const comm=db.comm1||[];
+  return `<div class="dc">
+    <table>
+      <tr>
+        <td class="logo" rowspan="2"><img src="${LOGO}" alt=""/></td>
+        <td class="title" colspan="6">${esc(title)} 7.5</td>
+        <td class="lab" style="width:14mm">MIX TYPE:</td>
+        <td class="y" colspan="2">${S('mixType',db.mixTypes)}</td>
+        <td class="lab" style="width:8mm">RWY</td>
+        <td class="y" style="width:12mm">${S('rwy',db.rwy)}</td>
+        <td class="lab" style="width:8mm">QNH</td>
+        <td class="y" style="width:12mm">${S('qnh',db.qnh)}</td>
+      </tr>
+    </table>
+    <div style="display:flex;gap:0.6mm">
+      <div style="width:26%;display:flex;flex-direction:column;gap:0.4mm">
+        <table><tr><td class="lab" style="width:14mm">Tact CS</td><td class="y" style="height:8mm">${S('tactCS',db.tacticalCS)}</td></tr></table>
+        <table><tr><td class="lab" style="width:14mm">Mix CS</td><td class="y" style="height:7mm">${I('mixCS')}</td></tr></table>
+        <table><tr><td class="lab" style="width:14mm">Area/Sector</td><td class="y">${I('area')}</td></tr>
+        <tr><td class="lab">Slot N°/time</td><td class="y">${I('slot')}</td></tr></table>
+      </div>
+      <div style="flex:1">
+        <table>
+          <tr><td colspan="6" class="lab">TIMELINE · ${I('timelineRef')}</td></tr>
+          <tr class="lab"><td>Walk</td><td>Step</td><td>Check-in</td><td>Taxi</td><td class="y">T/O</td><td class="y">NLT CHOC TIME</td></tr>
+          <tr><td>${I('walk')}</td><td>${I('step')}</td><td>${I('checkin')}</td><td>${I('taxi')}</td><td class="y">${I('to')}</td><td class="y">${I('nlt')}</td></tr>
+        </table>
+        <table style="margin-top:0.4mm">
+          <tr><td class="lab" colspan="8">TOLD · BASE: ${S('base',db.bases)} · -------- DECI TOLD --------</td></tr>
+          <tr class="lab"><td>T°C</td><td>PWR</td><td>SCL</td><td>MIN GO</td><td>X-Speed</td><td class="p">ROT</td><td class="p">TOS</td><td>MAX ABORT</td></tr>
+          <tr><td>${I('temp20')}</td><td class="y">${S('pwr20',db.power)}</td><td>${S('scl20',db.scl)}</td><td>${I('mingo20')}</td><td>${I('x20')}</td><td class="p">${I('rot20')}</td><td class="p">${I('tos20')}</td><td>${I('ab20')}</td></tr>
+          <tr><td>${I('temp25')}</td><td class="y">${S('pwr25',db.power)}</td><td>${S('scl25',db.scl)}</td><td>${I('mingo25')}</td><td>${I('x25')}</td><td class="p">${I('rot25')}</td><td class="p">${I('tos25')}</td><td>${I('ab25')}</td></tr>
+        </table>
+      </div>
+    </div>
+    <table>
+      <tr><td colspan="8" class="secbar">ALTERNATE STATUS</td></tr>
+      <tr class="lab"><td>BASE CODE</td><td>ALTN</td><td>RWY</td><td>NAVAIDS</td><td>Frequencies</td><td>STATUS</td><td>BRG/Dist</td><td>Drag / TD Fuel</td></tr>
+      <tr>
+        <td>${S('base',db.bases)}</td>
+        <td class="y"><select onchange="cards[current].altn=+this.value;save();renderCard()">${db.alternates.map((x,i)=>`<option value="${i}" ${i==c.altn?'selected':''}>${esc(x.icao)}</option>`).join('')}</select></td>
+        <td>${esc(a.rwy||'')}</td>
+        <td>${esc(a.navaid1||'')}</td>
+        <td>${esc(a.freq1||'')}</td>
+        <td class="y">${I('tdf0')}</td>
+        <td>${esc(a.brg||'')}</td>
+        <td>${I('drag0')} / ${I('drag40')}</td>
+      </tr>
+    </table>
+    <table>
+      <tr><td colspan="11" class="secbar">MISSION DATA <span style="float:right;font-weight:400">FRASCA MODE 3? ${S('frasca3',['No','Yes'])}</span></td></tr>
+      <tr class="lab"><td style="width:6mm">#</td><td>FRONT</td><td>REAR</td><td>A/C</td><td>SH</td><td>SCL</td><td>ADDR</td><td>AA TCN</td><td>MODE 1</td><td>MODE 3</td><td>MIX</td></tr>
+      ${c.crew.map((p,i)=>`<tr>
+        <td class="ctr">${i+1}</td>
+        <td>${S('crew['+i+'].front',db.crew)}</td>
+        <td>${S('crew['+i+'].rear',db.crew)}</td>
+        <td>${I('crew['+i+'].ac')}</td>
+        <td>${I('crew['+i+'].sh')}</td>
+        <td>${S('crew['+i+'].scl',db.scl)}</td>
+        <td>${I('crew['+i+'].addr')}</td>
+        <td>${I('crew['+i+'].aatcn')}</td>
+        <td>${I('crew['+i+'].m1')}</td>
+        <td>${I('crew['+i+'].m3')}</td>
+        <td>${I('crew['+i+'].mix')}</td>
+      </tr>`).join('')}
+    </table>
+    <table>
+      <tr>
+        <td class="g" style="width:12mm" rowspan="4">JOKERS</td>
+        <td class="ctr" style="width:6mm">${I('jokersReal')}</td>
+        <td class="lab">REAL</td>
+        ${c.jk.map((v,i)=>`<td class="ctr">${I('jk['+i+']')}</td>`).join('')}
+      </tr>
+      <tr><td class="y ctr">1</td><td class="lab">SMS</td><td colspan="10">${I('sms1')}</td></tr>
+      <tr><td class="y ctr">2</td><td class="lab">SIM</td><td colspan="10">${I('sms2')}</td></tr>
+      <tr><td colspan="2" class="lab">VSIM</td><td colspan="5">${S('vsim1',db.vsim)} ${c.stores1.slice(0,4).map((s,i)=>I('stores1['+i+']')).join('')}</td><td colspan="5">${S('vsim2',db.vsim)} ${c.stores2.slice(0,4).map((s,i)=>I('stores2['+i+']')).join('')}</td></tr>
+    </table>
+    <table>
+      <tr>
+        <td class="g" style="width:12mm" rowspan="2">BINGO</td>
+        <td class="y" style="width:18mm">${I('bingo')}</td>
+        <td class="lab">B.E.</td>
+        <td class="lab">B.E. COORD</td>
+        <td class="lab">COMBAT FLOOR</td>
+        <td class="lab">AREA FLOOR</td>
+        <td class="lab">SANCT</td>
+        <td colspan="4" class="lab">#1 #2 #3 #4</td>
+        <td class="lab">NET FREQ</td>
+      </tr>
+      <tr>
+        <td class="y"></td>
+        <td class="ctr b">${S('be',db.bullseye)}</td>
+        <td class="ctr">${I('belat')}<br>${I('belong')}</td>
+        <td class="ctr b">${I('combatFL')}</td>
+        <td class="ctr b">${I('areaFL')}</td>
+        <td></td>
+        <td class="ctr">${I('s1')}</td>
+        <td class="ctr">${I('s2')}</td>
+        <td class="ctr">${I('s3')}</td>
+        <td class="ctr">${I('s4')}</td>
+        <td class="ctr b">${S('net',db.netFreq)}</td>
+      </tr>
+    </table>
+    <table>
+      <tr><td colspan="3" class="secbar">MISSION TRAINING OBJECTIVES</td></tr>
+      <tr><td style="height:8mm">1. ${I('obj1')}</td><td>2. ${I('obj2')}</td><td>3. ${I('obj3')}</td></tr>
+    </table>
+    ${extraBlock()}
+    <div class="fill" style="display:flex;gap:0.6mm;min-height:0">
+      <div class="profile" style="flex:1.1;border:0.55pt solid #000">
+        <div class="lab" style="border-bottom:0.55pt solid #000">MISSION PROFILE:</div>
+        <textarea onchange="setF('profile',this.value)">${esc(c.profile)}</textarea>
+        <div class="mapbox" style="${map?`background-image:url('${map.dataUrl}')`:''}"></div>
+        <select class="noprint" onchange="setF('mapId',this.value);renderCard()">
+          <option value="">mapa…</option>
+          ${(db.maps||[]).map(m=>`<option value="${m.id}" ${m.id===c.mapId?'selected':''}>${esc(m.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div style="flex:1">
+        <table>
+          <tr><td colspan="3" class="secbar">COMM PLAN</td></tr>
+          <tr class="lab"><td>AGENCY</td><td>RADIO 1</td><td>RADIO 2</td></tr>
+          ${comm.map((r,i)=>{
+            const r2=db.comm2[i]||{};
+            return `<tr><td class="b">${esc(r.name)}</td><td class="ctr gl">${esc(r.ch)}<br>${esc(r.freq)}</td><td class="ctr gl">${esc(r2.ch||'')}<br>${esc(r2.freq||'')}</td></tr>`;
+          }).join('')}
+          <tr><td colspan="3" style="height:4mm;background:#d9d9d9"></td></tr>
+        </table>
+        <table style="margin-top:0.4mm">
+          <tr><td colspan="10" class="g">DL ID ITAF</td></tr>
+          <tr class="lab">${['01','02','03','04','05','06','07','10','11'].map(n=>`<td>${n}</td>`).join('')}<td></td></tr>
+          <tr class="ctr">${['16','185','37','2','25','34','221','188','0'].map(n=>`<td>${n}</td>`).join('')}<td></td></tr>
+          <tr class="ctr">${['12','13','14','15','16','20','21','22','23'].map(n=>`<td>${n}</td>`).join('')}<td></td></tr>
+          <tr class="ctr">${['4','190','30','222','0','251','137','113','189'].map(n=>`<td>${n}</td>`).join('')}<td></td></tr>
+          <tr><td colspan="10" class="g">DL ID IFTS</td></tr>
+          <tr class="lab">${['24','25','26','27'].map(n=>`<td>${n}</td>`).join('')}<td colspan="6"></td></tr>
+          <tr class="ctr">${['144','162','156','0'].map(n=>`<td>${n}</td>`).join('')}<td colspan="6"></td></tr>
+          <tr><td colspan="10" class="g">DL ID QATAR</td></tr>
+          <tr class="lab">${['30','31','32','33','34'].map(n=>`<td>${n}</td>`).join('')}<td colspan="5"></td></tr>
+          <tr class="ctr">${['148','163','25','145','12'].map(n=>`<td>${n}</td>`).join('')}<td colspan="5"></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+function extraBlock(){
+  const id=current;
+  if(id==='BASICAA'||id==='ADV'){
+    return `<table><tr><td colspan="3" class="secbar">A/A EXERCISE</td></tr>
+      <tr><td>${S('exercise',db.aaExercises)}</td><td>${I('spins','spins')}</td><td>${id==='ADV'?S('roe',db.roe):''}</td></tr></table>`;
+  }
+  if(id==='BASICAG'||id==='CAS'||id==='FRASCA'){
+    return `<table><tr><td colspan="3" class="secbar">${id==='FRASCA'?'RANGE':'A/G ATTACK'}</td></tr>
+      <tr><td>${S('pop',db.popAttacks)}</td><td>${I('tgt','TGT')}</td><td>${I('laserCode')}</td></tr></table>`;
+  }
+  if(id==='LGB'||id==='GGB'){
+    return `<table><tr><td colspan="3" class="secbar">${id==='LGB'?'LGB GB24':'GGB GB32'}</td></tr>
+      <tr><td>${I('laserCode','CODE')}</td><td>${I('tgt','TGT')}</td><td>${S('exercise',db.shotDoc)}</td></tr></table>`;
+  }
+  return '';
+}
+function renderCard(){
+  const m=MISSIONS.find(x=>x.id===current);
+  document.getElementById('cardView').innerHTML=`
+    <div class="sheet">
+      <div class="half">${halfHTML(m.name)}</div>
+      <div class="half">${halfHTML(m.name)}</div>
+    </div>
+    <p class="tiny noprint" style="text-align:center;margin-top:6px">A4 apaisado · dos copias idénticas por hoja. Impresión: A4 horizontal, márgenes mínimos, escala 100%.</p>`;
+}
+function listEditor(title,key,fields){
+  const rows=(db[key]||[]).map((item,i)=>{
+    if(!fields){
+      return `<tr><td><input value="${esc(item)}" onchange="db['${key}'][${i}]=this.value;save()"/></td>
+        <td><button class="btn dang" onclick="db['${key}'].splice(${i},1);save();renderConfig()">✕</button></td></tr>`;
+    }
+    const cells=fields.map(f=>`<td><input value="${esc(item[f]||'')}" onchange="db['${key}'][${i}]['${f}']=this.value;save()"/></td>`).join('');
+    return `<tr>${cells}<td><button class="btn dang" onclick="db['${key}'].splice(${i},1);save();renderConfig()">✕</button></td></tr>`;
+  }).join('');
+  const head=fields?`<tr>${fields.map(f=>`<th>${f}</th>`).join('')}<th></th></tr>`:`<tr><th>valor</th><th></th></tr>`;
+  const add=fields?`db['${key}'].push({${fields.map(f=>f+`:''`).join(',')}});`:`db['${key}'].push('');`;
+  return `<div class="dbsec"><h3>${title}</h3><table class="ed">${head}${rows}</table>
+    <button class="btn" style="margin-top:8px" onclick="${add}save();renderConfig()">+ agregar</button></div>`;
+}
+function renderConfig(){
+  document.getElementById('configView').innerHTML=`
+    <p class="tiny">Listas de los desplegables. Viajan en el JSON de export/import.</p>
+    ${listEditor('Tripulación','crew')}
+    ${listEditor('Tactical C/S','tacticalCS')}
+    ${listEditor('Mix types','mixTypes')}
+    ${listEditor('SCL','scl')}
+    ${listEditor('VSIM','vsim')}
+    ${listEditor('SIM stores','sim')}
+    ${listEditor('Bases','bases')}
+    ${listEditor('Pistas','rwy')}
+    ${listEditor('QNH','qnh')}
+    ${listEditor('Bullseye','bullseye',['name','lat','lon'])}
+    ${listEditor('Alternates','alternates',['icao','rwy','navaid1','freq1','brg'])}
+    ${listEditor('COMM 1','comm1',['name','ch','freq'])}
+    ${listEditor('COMM 2','comm2',['ch','name','freq'])}
+    ${listEditor('Network freq','netFreq')}
+    ${listEditor('Ejercicios A/A','aaExercises')}
+    ${listEditor('POP A/G','popAttacks')}
+    ${listEditor('Shot doctrine','shotDoc')}
+    ${listEditor('ROE','roe')}
+    <div class="dbsec"><button class="btn dang" onclick="if(confirm('¿Defaults 7.5?')){db=structuredClone(DEFAULT_DB);save();renderConfig()}">Restaurar defaults</button></div>`;
+}
+function renderMaps(){
+  const items=(db.maps||[]).map(m=>`<tr>
+    <td><img class="thumb" src="${m.dataUrl}"/></td>
+    <td><input value="${esc(m.name)}" onchange="(db.maps.find(x=>x.id==='${m.id}')||{}).name=this.value;save()"/></td>
+    <td><button class="btn dang" onclick="db.maps=db.maps.filter(x=>x.id!=='${m.id}');save();renderMaps()">borrar</button></td>
+  </tr>`).join('')||'<tr><td class="tiny">Sin mapas</td></tr>';
+  document.getElementById('mapsView').innerHTML=`<div class="dbsec"><h3>Mapas</h3>
+    <input type="file" accept="image/*" multiple onchange="addMaps(event)"/>
+    <table class="ed" style="margin-top:10px">${items}</table></div>`;
+}
+function addMaps(ev){
+  [...ev.target.files].forEach(f=>{
+    const r=new FileReader();
+    r.onload=()=>{db.maps.push({id:'m'+Date.now()+Math.random().toString(16).slice(2),name:f.name,dataUrl:r.result});save();renderMaps()};
+    r.readAsDataURL(f);
+  });
+}
+function showView(v,mission){
+  view=v; if(mission) current=mission;
+  document.getElementById('cardView').classList.toggle('hidden',v!=='card');
+  document.getElementById('configView').classList.toggle('hidden',v!=='config');
+  document.getElementById('mapsView').classList.toggle('hidden',v!=='maps');
+  document.querySelectorAll('.navbtn').forEach(b=>b.classList.remove('on'));
+  const t=document.getElementById('viewTitle');
+  if(v==='config'){t.textContent='Configuración / Database';document.getElementById('cfgBtn').classList.add('on');renderConfig()}
+  else if(v==='maps'){t.textContent='Mapas';renderMaps()}
+  else{t.textContent=MISSIONS.find(x=>x.id===current).name;document.getElementById('n-'+current)?.classList.add('on');renderCard()}
+}
+function resetCard(){if(confirm('¿Limpiar esta card?')){cards[current]=blankCard();save();renderCard()}}
+function exportDB(){
+  const blob=new Blob([JSON.stringify({db,cards,exported:new Date().toISOString()},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='T346-DataCard-DB.json';a.click();
+}
+function importDB(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const j=JSON.parse(r.result);
+      if(j.db) db=j.db; else db=j;
+      if(j.cards) cards=j.cards;
+      MISSIONS.forEach(m=>{if(!cards[m.id]) cards[m.id]=blankCard()});
+      save(); showView(view,current); alert('Importada.');
+    }catch(e){alert('JSON inválido')}
+  };
+  r.readAsText(f);
+}
+function boot(){
+  load();
+  document.getElementById('missionNav').innerHTML=MISSIONS.map(m=>
+    `<button class="navbtn" id="n-${m.id}" onclick="showView('card','${m.id}')">${m.short}</button>`).join('');
+  showView('card','GENCARD');
+}
+boot();
+</script>
+</body>
+</html>
